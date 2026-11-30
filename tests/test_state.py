@@ -33,12 +33,12 @@ def test_cache_remembers_empty_results(tmp_path):
     assert cache.get("serpapi", "GB", "Obscure (1999)") == []
 
 
-def test_legacy_watchlist_is_migrated(tmp_path):
-    legacy = tmp_path / "watchlist.json"
-    new = tmp_path / "watchlist_me.json"
-    save_watchlist(str(legacy), ["A (2000)"])
-    assert load_watchlist(str(new), legacy_path=str(legacy)) == ["A (2000)"]
-    assert new.exists() and not legacy.exists()
+def test_previous_ignores_expiry(tmp_path):
+    cache = Cache(str(tmp_path / "c.json"), max_age_days=1)
+    cache.put("tmdb", "GB", "Old (1990)", ["Netflix"], now=datetime(2020, 1, 1, tzinfo=timezone.utc))
+    assert cache.get("tmdb", "GB", "Old (1990)") is None
+    assert cache.previous("tmdb", "GB", "Old (1990)") == ["Netflix"]
+    assert cache.previous("tmdb", "GB", "Never (1991)") is None
 
 
 def test_prune_drops_old_entries_on_save(tmp_path):
@@ -50,3 +50,17 @@ def test_prune_drops_old_entries_on_save(tmp_path):
     cache.entries["tmdb|GB|Broken (2000)"] = {"services": []}  # no timestamp
     cache.save()
     assert list(json.loads(path.read_text(encoding="utf-8"))) == ["tmdb|GB|Recent (2000)"]
+
+
+def test_legacy_watchlist_is_migrated(tmp_path):
+    legacy = tmp_path / "watchlist.json"
+    new = tmp_path / "watchlist_me.json"
+    save_watchlist(str(legacy), ["A (2000)"])
+    assert load_watchlist(str(new), legacy_path=str(legacy)) == ["A (2000)"]
+    assert new.exists() and not legacy.exists()
+
+
+def test_save_watchlist_accepts_dict(tmp_path):
+    path = str(tmp_path / "w.json")
+    save_watchlist(path, {"A (2000)": "https://letterboxd.com/film/a/"})
+    assert load_watchlist(path) == ["A (2000)"]

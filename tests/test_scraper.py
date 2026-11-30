@@ -7,9 +7,13 @@ import scraper
 FIXTURE = (Path(__file__).parent / "fixtures" / "watchlist_page.html").read_text(encoding="utf-8")
 
 
-def test_parse_page_reads_titles_and_pagination():
+def test_parse_page_reads_titles_links_and_pagination():
     films, has_next = scraper.parse_page(FIXTURE)
-    assert films == ["Rope (1948)", "Pride & Prejudice (2005)", "Your Mother Your Mother Your Mother (2026)"]
+    assert films == {
+        "Rope (1948)": "https://letterboxd.com/film/rope/",
+        "Pride & Prejudice (2005)": "https://letterboxd.com/film/pride-prejudice/",
+        "Your Mother Your Mother Your Mother (2026)": "https://letterboxd.com/film/your-mother-your-mother-your-mother/",
+    }
     assert has_next
 
 
@@ -31,8 +35,8 @@ def test_fetch_watchlist_follows_pages(monkeypatch):
     pages = iter([FakeResponse(200, FIXTURE), FakeResponse(200, last)])
     monkeypatch.setattr(scraper.net, "get", lambda url, **kw: next(pages))
     films = scraper.fetch_watchlist("someone", page_delay=0)
-    assert films == ["Rope (1948)", "Pride & Prejudice (2005)",
-                     "Your Mother Your Mother Your Mother (2026)", "Vertigo (1958)"]
+    assert list(films) == ["Rope (1948)", "Pride & Prejudice (2005)",
+                           "Your Mother Your Mother Your Mother (2026)", "Vertigo (1958)"]
 
 
 def test_fetch_watchlist_unknown_user(monkeypatch):

@@ -36,7 +36,7 @@ def load_watchlist(path, legacy_path=None):
 
 
 def save_watchlist(path, watchlist):
-    _save_json(path, watchlist)
+    _save_json(path, list(watchlist))
 
 
 def _parse_time(entry):
@@ -75,6 +75,11 @@ class Cache:
         if now - checked > self.max_age:
             return None
         return entry["services"]
+
+    def previous(self, backend, region, title):
+        """Last known services for a film, however old, or None if never checked."""
+        entry = self.entries.get(self.key(backend, region, title))
+        return entry.get("services") if entry else None
 
     def put(self, backend, region, title, services, now=None):
         now = now or datetime.now(timezone.utc)
