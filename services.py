@@ -27,6 +27,18 @@ SERVICE_ALIASES = {
     "All 4": "Channel 4",
     "My5": "Channel 5",
     "Channel 5": "Channel 5",
+    "Paramount+": "Paramount Plus",
+    "Paramount Plus": "Paramount Plus",
+    "Paramount+ Premium": "Paramount Plus",
+    "Paramount Plus Premium": "Paramount Plus",
+    "Paramount Plus Essential": "Paramount Plus",
+    # Rentals/purchases on YouTube are already dropped by price/type, so plain
+    # "YouTube" here only matches free or subscription listings.
+    "YouTube Premium": "YouTube Premium",
+    "YouTube": "YouTube Premium",
+    "YouTube Free": "YouTube Premium",
+    "Tubi": "Tubi",
+    "Tubi TV": "Tubi",
 }
 
 CANONICAL_SERVICES = sorted(set(SERVICE_ALIASES.values()))
