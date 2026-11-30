@@ -16,6 +16,10 @@ class WatchlistError(Exception):
     """The watchlist couldn't be fetched."""
 
 
+class UserNotFound(WatchlistError):
+    """Letterboxd has no user with that name."""
+
+
 def parse_page(page_html):
     """Return ({title: film_url}, has_next) for one watchlist page.
 
@@ -36,7 +40,8 @@ def parse_page(page_html):
 def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY):
     """Fetch every page of `username`'s watchlist, in watchlist order.
 
-    Returns {title: film_url}. Raises WatchlistError.
+    Returns {title: film_url}. Raises UserNotFound (a WatchlistError) for an
+    unknown user, and WatchlistError for anything else that goes wrong.
     """
     films = {}
     page = 1
@@ -50,7 +55,7 @@ def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY):
             raise WatchlistError(f"network error fetching {url}: {e}") from e
 
         if response.status_code == 404 and page == 1:
-            raise WatchlistError(f"Letterboxd user '{username}' not found")
+            raise UserNotFound(f"Letterboxd user '{username}' not found")
         if response.status_code != 200:
             raise WatchlistError(f"Letterboxd returned HTTP {response.status_code} for {url}")
 

@@ -4,9 +4,7 @@ import argparse
 import csv
 import json
 import os
-import time
 from collections import Counter
-from dataclasses import dataclass, field
 
 from rich.console import Console
 from rich.markup import escape
@@ -14,11 +12,12 @@ from rich.panel import Panel
 from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
+import checker
 import config
 import serpapi_backend
 import tmdb_backend
 from scraper import WatchlistError, fetch_watchlist
-from services import BackendUnavailable, LookupFailed, check_my_services, normalise_region
+from services import check_my_services, normalise_region
 from storage import Cache, compare_watchlists, load_watchlist, save_watchlist
 
 BACKENDS = {
@@ -26,16 +25,11 @@ BACKENDS = {
     "tmdb": (tmdb_backend.lookup, lambda: config.TMDB_API_KEY, "TMDB watch providers", 0.1),
 }
 
+# Concurrent lookups per backend (kept low for SerpApi's quota). Backends not
+# listed here run one lookup at a time.
+WORKERS = {"serpapi": 2, "tmdb": 8}
+
 console = Console()
-
-
-@dataclass
-class CheckResult:
-    results: dict = field(default_factory=dict)   # {title: [every recognised service]}
-    failed: list = field(default_factory=list)    # titles that couldn't be checked
-    changes: dict = field(default_factory=dict)   # {title: (gained, lost)} vs. last lookup
-    api_calls: int = 0
-    stop_reason: str = None
 
 
 def _region(value):
@@ -84,42 +78,21 @@ def show_changes(previous, current):
 
 
 def check_films(films, args, cache):
-    """Look up each film, using the cache where fresh."""
+    """Look up each film (see checker.check_films), showing a progress bar."""
     lookup, get_key, _, delay = BACKENDS[args.backend]
-    api_key = get_key()
-    out = CheckResult()
+
+    def report_failure(title, error):
+        progress.console.print(f"[yellow]  Couldn't check {escape(title)}: {escape(str(error))}[/yellow]")
 
     with Progress(SpinnerColumn(), TextColumn("{task.description}"), BarColumn(),
                   TextColumn("{task.completed}/{task.total}"), console=console) as progress:
         task = progress.add_task("[green]Checking availability...", total=len(films))
-        for title in films:
-            cached = None if args.refresh else cache.get(args.backend, args.region, title)
-            if cached is not None:
-                out.results[title] = cached
-            elif out.stop_reason:
-                out.failed.append(title)
-            else:
-                try:
-                    services = lookup(title, args.region, api_key)
-                    out.api_calls += 1
-                    before = cache.previous(args.backend, args.region, title)
-                    if before is not None and set(before) != set(services):
-                        gained = [s for s in services if s not in before]
-                        lost = [s for s in before if s not in services]
-                        out.changes[title] = (gained, lost)
-                    cache.put(args.backend, args.region, title, services)
-                    out.results[title] = services
-                    time.sleep(delay)
-                except LookupFailed as e:
-                    out.api_calls += 1
-                    out.failed.append(title)
-                    progress.console.print(f"[yellow]  Couldn't check {escape(title)}: {escape(str(e))}[/yellow]")
-                except BackendUnavailable as e:
-                    out.stop_reason = str(e)
-                    out.failed.append(title)
-            progress.advance(task)
-
-    return out
+        return checker.check_films(
+            films, lookup, get_key(), args.backend, args.region, cache,
+            refresh=args.refresh, delay=delay, max_workers=WORKERS.get(args.backend, 1),
+            on_done=lambda title: progress.advance(task),
+            on_failed=report_failure,
+        )
 
 
 def _film_cell(title, links):

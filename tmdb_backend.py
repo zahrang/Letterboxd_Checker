@@ -3,10 +3,12 @@
 import requests
 
 import net
-from services import BackendUnavailable, LookupFailed, canonical_service, split_title
+from services import BackendUnavailable, FilmInfo, LookupFailed, canonical_service, split_title
 
 SEARCH_URL = "https://api.themoviedb.org/3/search/movie"
 PROVIDERS_URL = "https://api.themoviedb.org/3/movie/{movie_id}/watch/providers"
+IMAGE_URL = "https://image.tmdb.org/t/p/"
+POSTER_SIZE = "w342"
 
 # Subscription, free and free-with-ads. Rent/buy are deliberately excluded.
 INCLUDED_TYPES = ("flatrate", "free", "ads")
@@ -67,15 +69,29 @@ def find_movie(name, year, api_key):
     return pick_by_year(_get(SEARCH_URL, params).get("results", []), year)
 
 
-def lookup(title, region, api_key):
-    """Return every known service `title` is included on in `region`."""
+def poster_url(poster_path, size=POSTER_SIZE):
+    """Full image URL for a TMDB poster path, or None if there's no poster."""
+    return f"{IMAGE_URL}{size}{poster_path}" if poster_path else None
+
+
+def lookup_details(title, region, api_key):
+    """Like lookup(), but returns a FilmInfo with the TMDB id and poster path too.
+
+    The poster comes from the search result, so this makes no extra requests.
+    """
     if not api_key:
         raise BackendUnavailable("TMDB_API_KEY environment variable is not set")
 
     name, year = split_title(title)
     movie = find_movie(name, year, api_key)
     if movie is None:
-        return []
+        return FilmInfo([])
 
     providers = _get(PROVIDERS_URL.format(movie_id=movie["id"]), {"api_key": api_key})
-    return parse_providers(providers.get("results", {}).get(region.upper()))
+    services = parse_providers(providers.get("results", {}).get(region.upper()))
+    return FilmInfo(services, movie.get("id"), movie.get("poster_path"))
+
+
+def lookup(title, region, api_key):
+    """Return every known service `title` is included on in `region`."""
+    return lookup_details(title, region, api_key).services

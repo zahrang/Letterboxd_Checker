@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+import checker
 import config
 import main
 from services import BackendUnavailable, LookupFailed
@@ -85,7 +86,7 @@ def test_placeholder_username_stops_early(monkeypatch):
 def test_export(tmp_path, monkeypatch, ext):
     monkeypatch.setattr(config, "MY_SERVICES", ["Netflix"])
     watchlist = {"A (2000)": "https://letterboxd.com/film/a/", "B (2001)": None}
-    check = main.CheckResult(results={"A (2000)": ["Netflix", "ITVX"]}, failed=["B (2001)"])
+    check = checker.CheckResult(results={"A (2000)": ["Netflix", "ITVX"]}, failed=["B (2001)"])
     path = tmp_path / f"out.{ext}"
     main.export_results(str(path), watchlist, check)
 

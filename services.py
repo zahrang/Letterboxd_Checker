@@ -1,6 +1,7 @@
 """Shared helpers for turning provider names and film titles into a common form."""
 
 import re
+from typing import NamedTuple, Optional
 
 # Provider names as they appear in SerpApi / TMDB -> one canonical name.
 # Add-on channels (e.g. "MUBI Amazon Channel") are deliberately absent, so
@@ -81,6 +82,20 @@ def split_title(title):
     if match:
         return match.group(1), match.group(2)
     return title.strip(), None
+
+
+class FilmInfo(NamedTuple):
+    """A lookup result with extra film details. Backends that only know the
+    services return a plain list instead; checker.py accepts either."""
+
+    services: list
+    tmdb_id: Optional[int] = None
+    poster_path: Optional[str] = None  # e.g. "/abc.jpg"; see tmdb_backend.poster_url
+
+    def details(self):
+        """The extra fields that are known, as a dict (stored in the cache)."""
+        extra = {"tmdb_id": self.tmdb_id, "poster_path": self.poster_path}
+        return {k: v for k, v in extra.items() if v is not None}
 
 
 class LookupFailed(Exception):

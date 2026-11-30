@@ -179,12 +179,12 @@ Each stage ends with something that works and has been committed.
 **Done when:** a clean branch with passing tests.
 
 ### Stage 1: Shared core + API
-- [ ] Move the lookup loop from `main.check_films` into `checker.py` as a function that returns data (no printing)
-- [ ] Make `main.py` call `checker.py` so the CLI output is unchanged
-- [ ] Run lookups concurrently (thread pool, bounded to respect rate limits)
-- [ ] Extend `tmdb_backend` to return a poster path / TMDB id alongside services (keeping the cache format compatible)
-- [ ] Create `app.py` with `/api/check`, `/api/services` and `/api/health`
-- [ ] Add `tests/test_api.py` using mocked backends (no network calls)
+- [x] Move the lookup loop from `main.check_films` into `checker.py` as a function that returns data (no printing)
+- [x] Make `main.py` call `checker.py` so the CLI output is unchanged
+- [x] Run lookups concurrently (thread pool, bounded to respect rate limits)
+- [x] Extend `tmdb_backend` to return a poster path / TMDB id alongside services (keeping the cache format compatible)
+- [x] Create `app.py` with `/api/check`, `/api/services` and `/api/health`
+- [x] Add `tests/test_api.py` using mocked backends (no network calls)
 
 **Done when:** `uvicorn app:app --reload` runs locally and `/api/check?username=…` returns the correct JSON.
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+import threading
 from datetime import datetime, timedelta, timezone
 
 
@@ -58,7 +59,10 @@ class Cache:
     """Maps (backend, region, title) -> services found plus when it was checked.
 
     Stores every recognised service, not just yours, so editing MY_SERVICES
-    never forces a re-check.
+    never forces a re-check. Entries may also hold extra film details (e.g.
+    tmdb_id, poster_path); code that only reads services ignores them.
+
+    Safe to use from several threads (concurrent lookups write to it).
     """
 
     def __init__(self, path, max_age_days, prune_days=None):
@@ -66,6 +70,7 @@ class Cache:
         self.max_age = timedelta(days=max_age_days)
         self.prune_age = timedelta(days=prune_days) if prune_days else None
         self.entries = _load_json(path, {})
+        self._lock = threading.RLock()  # guards writes and iteration over entries
 
     @staticmethod
     def key(backend, region, title):
@@ -89,24 +94,32 @@ class Cache:
         entry = self.entries.get(self.key(backend, region, title))
         return entry.get("services") if entry else None
 
-    def put(self, backend, region, title, services, now=None):
+    def details(self, backend, region, title):
+        """Extra film details stored with an entry (e.g. tmdb_id, poster_path), or {}."""
+        entry = self.entries.get(self.key(backend, region, title)) or {}
+        return {k: v for k, v in entry.items() if k not in ("services", "checked_at")}
+
+    def put(self, backend, region, title, services, now=None, **details):
+        """Store `services`; any non-None `details` are kept alongside them."""
         now = now or datetime.now(timezone.utc)
-        self.entries[self.key(backend, region, title)] = {
-            "services": services,
-            "checked_at": now.isoformat(timespec="seconds"),
-        }
+        entry = {"services": services, "checked_at": now.isoformat(timespec="seconds")}
+        entry.update({k: v for k, v in details.items() if v is not None})
+        with self._lock:
+            self.entries[self.key(backend, region, title)] = entry
 
     def prune(self, now=None):
         """Drop entries older than prune_days. Returns how many were removed."""
         if self.prune_age is None:
             return 0
         now = now or datetime.now(timezone.utc)
-        stale = [k for k, entry in self.entries.items()
-                 if (_parse_time(entry) is None) or now - _parse_time(entry) > self.prune_age]
-        for k in stale:
-            del self.entries[k]
+        with self._lock:
+            stale = [k for k, entry in self.entries.items()
+                     if (_parse_time(entry) is None) or now - _parse_time(entry) > self.prune_age]
+            for k in stale:
+                del self.entries[k]
         return len(stale)
 
     def save(self):
-        self.prune()
-        _save_json(self.path, self.entries)
+        with self._lock:
+            self.prune()
+            _save_json(self.path, self.entries)
