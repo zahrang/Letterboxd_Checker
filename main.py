@@ -12,7 +12,7 @@ import config
 import serpapi_backend
 import tmdb_backend
 from scraper import WatchlistError, fetch_watchlist
-from services import BackendUnavailable, LookupFailed
+from services import BackendUnavailable, LookupFailed, check_my_services, normalise_region
 from storage import Cache, load_watchlist, save_watchlist
 from update import compare_watchlists
 
@@ -24,14 +24,23 @@ BACKENDS = {
 console = Console()
 
 
+def _region(value):
+    try:
+        return normalise_region(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+
+
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Check which films on a Letterboxd watchlist are on your streaming services.")
     p.add_argument("--username", default=config.USERNAME, help="Letterboxd username (default: config.USERNAME)")
-    p.add_argument("--region", default=config.REGION, help="two-letter country code, e.g. GB or US")
+    p.add_argument("--region", type=_region, default=config.REGION, help="two-letter country code, e.g. GB or US")
     p.add_argument("--backend", choices=BACKENDS, default=config.BACKEND, help="availability data source")
     p.add_argument("--refresh", action="store_true", help="ignore the cache and re-check every film")
     p.add_argument("--cache-days", type=int, default=config.CACHE_DAYS, help="how long a cached result stays valid")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    args.region = _region(args.region)  # the default from config isn't run through `type`
+    return args
 
 
 def _capped(films, colour, sign, limit=15):
@@ -103,7 +112,7 @@ def show_results(results, args):
             console.print("\n[yellow]None of the checked films are currently on your services.[/yellow]")
         return 0
 
-    table = Table(title=f"Available in {args.region.upper()} on your streaming services", border_style="green")
+    table = Table(title=f"Available in {args.region} on your streaming services", border_style="green")
     table.add_column("#", style="dim", width=4)
     table.add_column("Film", style="bold white")
     table.add_column("Services", style="cyan")
@@ -114,21 +123,35 @@ def show_results(results, args):
     return len(available)
 
 
+def warn_about_config():
+    for name, suggestion in check_my_services(config.MY_SERVICES):
+        hint = f'use "{suggestion}"' if suggestion else "not a known service, see services.py"
+        console.print(f'[yellow]MY_SERVICES entry "{name}" will never match ({hint}).[/yellow]')
+
+
 def main(argv=None):
     args = parse_args(argv)
     _, get_key, backend_label, _ = BACKENDS[args.backend]
 
     console.print(Panel.fit(
         f"[bold cyan]Letterboxd Watchlist Checker[/bold cyan]\n"
-        f"[dim]{args.username} | {backend_label} | Region: {args.region.upper()}[/dim]",
+        f"[dim]{args.username} | {backend_label} | Region: {args.region}[/dim]",
         border_style="cyan",
     ))
     console.print()
 
+    if args.username == config.PLACEHOLDER_USERNAME:
+        console.print("[red]Set your Letterboxd username first: pass --username, or set "
+                      "USERNAME in config.py.[/red]")
+        return 1
+
+    warn_about_config()
+
     if not get_key():  # still worth running: cached results can be shown
         env = "SERPAPI_KEY" if args.backend == "serpapi" else "TMDB_API_KEY"
         console.print(f"[yellow]{env} isn't set, so only cached results can be shown. "
-                      f"Set it first, e.g. PowerShell: $env:{env}=\"...\"  bash: export {env}=...[/yellow]\n")
+                      f"Put it in a .env file, or set it first, "
+                      f"e.g. PowerShell: $env:{env}=\"...\"  bash: export {env}=...[/yellow]\n")
 
     try:
         with console.status("[cyan]Fetching watchlist..."):
@@ -140,8 +163,9 @@ def main(argv=None):
         console.print("[yellow]That watchlist is empty (or private).[/yellow]")
         return 0
 
-    watchlist_file = config.WATCHLIST_FILE
-    previous = load_watchlist(watchlist_file)
+    watchlist_file = config.watchlist_file(args.username)
+    legacy = config.LEGACY_WATCHLIST_FILE if args.username == config.USERNAME else None
+    previous = load_watchlist(watchlist_file, legacy_path=legacy)
     show_changes(previous, watchlist)
     save_watchlist(watchlist_file, watchlist)
 
@@ -160,7 +184,7 @@ def main(argv=None):
         console.print(f"[yellow]{len(failed)} film(s) couldn't be checked and will be retried next run.[/yellow]")
     console.print(Panel(
         f"[dim]Total: {len(watchlist)} films | Available: {found} | "
-        f"API calls this run: {api_calls} | Region: {args.region.upper()}[/dim]",
+        f"API calls this run: {api_calls} | Region: {args.region}[/dim]",
         border_style="dim",
     ))
     return 0

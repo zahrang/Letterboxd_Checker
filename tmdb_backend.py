@@ -38,20 +38,44 @@ def parse_providers(region_data):
     return services
 
 
+def pick_by_year(results, year, tolerance=1):
+    """From unfiltered search results, the first whose release year is within
+    `tolerance` of `year` (Letterboxd sometimes uses the festival year, TMDB
+    the release year). None if nothing is close enough."""
+    best = None
+    for result in results:
+        released = (result.get("release_date") or "")[:4]
+        if not released.isdigit():
+            continue
+        gap = abs(int(released) - int(year))
+        if gap <= tolerance and (best is None or gap < best[0]):
+            best = (gap, result)
+    return best[1] if best else None
+
+
+def find_movie(name, year, api_key):
+    """Return the TMDB search result for the film, or None."""
+    params = {"api_key": api_key, "query": name}
+    if not year:
+        results = _get(SEARCH_URL, params).get("results", [])
+        return results[0] if results else None
+
+    exact = _get(SEARCH_URL, {**params, "primary_release_year": year}).get("results", [])
+    if exact:
+        return exact[0]
+    # No exact-year match: search without the year and accept year +/- 1.
+    return pick_by_year(_get(SEARCH_URL, params).get("results", []), year)
+
+
 def lookup(title, region, api_key):
     """Return every known service `title` is included on in `region`."""
     if not api_key:
         raise BackendUnavailable("TMDB_API_KEY environment variable is not set")
 
     name, year = split_title(title)
-    params = {"api_key": api_key, "query": name}
-    if year:
-        params["primary_release_year"] = year
-
-    results = _get(SEARCH_URL, params).get("results", [])
-    if not results:
+    movie = find_movie(name, year, api_key)
+    if movie is None:
         return []
 
-    movie_id = results[0]["id"]
-    providers = _get(PROVIDERS_URL.format(movie_id=movie_id), {"api_key": api_key})
+    providers = _get(PROVIDERS_URL.format(movie_id=movie["id"]), {"api_key": api_key})
     return parse_providers(providers.get("results", {}).get(region.upper()))

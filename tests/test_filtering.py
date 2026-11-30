@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 from serpapi_backend import build_query, is_included, parse_available_on
-from services import canonical_service, split_title
-from tmdb_backend import parse_providers
+from services import canonical_service, check_my_services, split_title
+from tmdb_backend import parse_providers, pick_by_year
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -59,3 +59,29 @@ def test_canonical_service_is_case_insensitive():
     assert canonical_service("disney+") == "Disney Plus"
     assert canonical_service("Max") == "HBO Max"
     assert canonical_service("Nope") is None
+
+
+def test_check_my_services_flags_aliases_and_unknowns():
+    assert check_my_services(["Netflix", "Disney+", "Hulu"]) == [("Disney+", "Disney Plus"), ("Hulu", None)]
+
+
+def test_tmdb_pick_by_year_allows_one_year_gap():
+    results = [
+        {"id": 1, "release_date": "1990-05-01"},
+        {"id": 2, "release_date": "2017-01-20"},  # festival 2016, released 2017
+        {"id": 3, "release_date": ""},
+    ]
+    assert pick_by_year(results, "2016")["id"] == 2
+    assert pick_by_year(results, "2010") is None
+
+
+def test_tmdb_falls_back_to_search_without_year(monkeypatch):
+    import tmdb_backend
+
+    def fake_get(url, params):
+        if "primary_release_year" in params:
+            return {"results": []}
+        return {"results": [{"id": 9, "release_date": "2017-02-01"}]}
+
+    monkeypatch.setattr(tmdb_backend, "_get", fake_get)
+    assert tmdb_backend.find_movie("Film", "2016", "key")["id"] == 9

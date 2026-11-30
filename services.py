@@ -29,12 +29,38 @@ SERVICE_ALIASES = {
     "Channel 5": "Channel 5",
 }
 
+CANONICAL_SERVICES = sorted(set(SERVICE_ALIASES.values()))
+
 _LOWER_ALIASES = {k.lower(): v for k, v in SERVICE_ALIASES.items()}
+
+# Common non-ISO region codes people type.
+REGION_ALIASES = {"UK": "GB", "EN": "GB", "USA": "US"}
 
 
 def canonical_service(name):
     """Return the canonical service name, or None if it's not one we know."""
     return _LOWER_ALIASES.get((name or "").strip().lower())
+
+
+def check_my_services(names):
+    """Return a list of (name, suggestion) for entries of MY_SERVICES that
+    aren't canonical names. `suggestion` is the canonical name the entry is an
+    alias of (e.g. "Disney+" -> "Disney Plus"), or None if it's unknown."""
+    problems = []
+    for name in names:
+        if name not in CANONICAL_SERVICES:
+            problems.append((name, canonical_service(name)))
+    return problems
+
+
+def normalise_region(region):
+    """'uk' -> 'GB', 'us' -> 'US'. Raises ValueError for anything that isn't
+    a two-letter code."""
+    code = (region or "").strip().upper()
+    code = REGION_ALIASES.get(code, code)
+    if not re.fullmatch(r"[A-Z]{2}", code):
+        raise ValueError(f"'{region}' isn't a two-letter country code (e.g. GB, US, DE)")
+    return code
 
 
 def split_title(title):

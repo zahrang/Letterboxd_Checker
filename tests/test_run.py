@@ -1,3 +1,6 @@
+import pytest
+
+import config
 import main
 from services import BackendUnavailable, LookupFailed
 from storage import Cache
@@ -29,3 +32,18 @@ def test_check_films_uses_cache_and_stops_on_quota(tmp_path, monkeypatch):
     assert stop_reason == "out of searches"
     assert cache.get("fake", "GB", "New (2003)") == ["Netflix"]
     assert cache.get("fake", "GB", "Flaky (2001)") is None  # failures aren't cached
+
+
+@pytest.mark.parametrize("given,expected", [("gb", "GB"), ("UK", "GB"), (" us ", "US")])
+def test_region_is_normalised(given, expected):
+    assert main.parse_args(["--region", given]).region == expected
+
+
+def test_bad_region_is_rejected():
+    with pytest.raises(SystemExit):
+        main.parse_args(["--region", "Britain"])
+
+
+def test_placeholder_username_stops_early(monkeypatch):
+    monkeypatch.setattr(main, "fetch_watchlist", lambda u: pytest.fail("should not fetch"))
+    assert main.main(["--username", config.PLACEHOLDER_USERNAME]) == 1

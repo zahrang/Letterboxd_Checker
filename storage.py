@@ -23,8 +23,15 @@ def _save_json(path, data):
     os.replace(tmp, path)  # atomic, so a crash never leaves a half-written file
 
 
-def load_watchlist(path):
-    """Last run's watchlist, or None if this is the first run."""
+def load_watchlist(path, legacy_path=None):
+    """Last run's watchlist (list of titles), or None if this is the first run.
+
+    If `path` doesn't exist but `legacy_path` (the old single-user snapshot)
+    does, that is moved to `path` and used instead.
+    """
+    if legacy_path and not os.path.exists(path) and os.path.exists(legacy_path):
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        os.replace(legacy_path, path)
     return _load_json(path, None)
 
 

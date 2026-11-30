@@ -2,8 +2,17 @@
 
 import os
 
+# Load API keys from a .env file (gitignored) if python-dotenv is installed.
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+PLACEHOLDER_USERNAME = "your_letterboxd_username"
+
 # Your Letterboxd username (watchlist must be public). Override with --username.
-USERNAME = "your_letterboxd_username"
+USERNAME = PLACEHOLDER_USERNAME
 
 # Two-letter country code used for streaming availability. Override with --region.
 REGION = "GB"
@@ -12,12 +21,12 @@ REGION = "GB"
 # 100 free searches/month) or "tmdb" (TMDB / JustWatch data, free, no monthly cap).
 BACKEND = "serpapi"
 
-# API keys are read from environment variables so they never end up in git.
+# API keys are read from environment variables (or .env) so they never end up in git.
 SERPAPI_KEY = os.environ.get("SERPAPI_KEY")
 TMDB_API_KEY = os.environ.get("TMDB_API_KEY")
 
 # The streaming services you subscribe to. Names must match the right-hand
-# side of SERVICE_ALIASES in services.py.
+# side of SERVICE_ALIASES in services.py (you'll get a warning if one doesn't).
 MY_SERVICES = [
     "Netflix",
     "Amazon Prime Video",
@@ -32,8 +41,8 @@ MY_SERVICES = [
 CACHE_DAYS = 14
 
 DATA_DIR = "data"
-WATCHLIST_FILE = os.path.join(DATA_DIR, "watchlist.json")  # last run's watchlist
-CACHE_FILE = os.path.join(DATA_DIR, "cache.json")          # per-film results
+CACHE_FILE = os.path.join(DATA_DIR, "cache.json")             # per-film results
+LEGACY_WATCHLIST_FILE = os.path.join(DATA_DIR, "watchlist.json")  # pre-per-user snapshot
 
 REQUEST_TIMEOUT = 10  # seconds, for every HTTP request
 
@@ -43,3 +52,9 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.5",
     "Referer": "https://letterboxd.com/",
 }
+
+
+def watchlist_file(username):
+    """Path of the saved watchlist snapshot for `username`."""
+    safe = "".join(c for c in username.lower() if c.isalnum() or c in "-_")
+    return os.path.join(DATA_DIR, f"watchlist_{safe}.json")

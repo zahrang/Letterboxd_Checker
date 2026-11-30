@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from storage import Cache
+from storage import Cache, load_watchlist, save_watchlist
 from update import compare_watchlists
 
 
@@ -30,3 +30,11 @@ def test_cache_remembers_empty_results(tmp_path):
     cache = Cache(str(tmp_path / "c.json"), max_age_days=14)
     cache.put("serpapi", "GB", "Obscure (1999)", [])
     assert cache.get("serpapi", "GB", "Obscure (1999)") == []
+
+
+def test_legacy_watchlist_is_migrated(tmp_path):
+    legacy = tmp_path / "watchlist.json"
+    new = tmp_path / "watchlist_me.json"
+    save_watchlist(str(legacy), ["A (2000)"])
+    assert load_watchlist(str(new), legacy_path=str(legacy)) == ["A (2000)"]
+    assert new.exists() and not legacy.exists()
