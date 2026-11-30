@@ -1,11 +1,13 @@
 """Scrapes a public Letterboxd watchlist (HTML pages, not RSS)."""
 
 import html
+import time
 
 import requests
 from bs4 import BeautifulSoup
 
-from config import HEADERS, REQUEST_TIMEOUT
+import net
+from config import HEADERS, LETTERBOXD_PAGE_DELAY
 
 
 class WatchlistError(Exception):
@@ -24,7 +26,7 @@ def parse_page(page_html):
     return list(dict.fromkeys(films)), has_next
 
 
-def fetch_watchlist(username, verbose=False):
+def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY):
     """Fetch every page of `username`'s watchlist. Raises WatchlistError."""
     films = []
     page = 1
@@ -33,7 +35,7 @@ def fetch_watchlist(username, verbose=False):
         if verbose:
             print(f"Fetching: {url}")
         try:
-            response = requests.get(url, headers=HEADERS, timeout=REQUEST_TIMEOUT)
+            response = net.get(url, headers=HEADERS)
         except requests.RequestException as e:
             raise WatchlistError(f"network error fetching {url}: {e}") from e
 
@@ -50,6 +52,7 @@ def fetch_watchlist(username, verbose=False):
         if not page_films or not has_next:
             break
         page += 1
+        time.sleep(page_delay)
 
     if verbose:
         print(f"Total films found: {len(films)}")

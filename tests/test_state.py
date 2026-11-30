@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 
 from storage import Cache, load_watchlist, save_watchlist
@@ -38,3 +39,14 @@ def test_legacy_watchlist_is_migrated(tmp_path):
     save_watchlist(str(legacy), ["A (2000)"])
     assert load_watchlist(str(new), legacy_path=str(legacy)) == ["A (2000)"]
     assert new.exists() and not legacy.exists()
+
+
+def test_prune_drops_old_entries_on_save(tmp_path):
+    path = tmp_path / "c.json"
+    now = datetime.now(timezone.utc)
+    cache = Cache(str(path), max_age_days=14, prune_days=90)
+    cache.put("tmdb", "GB", "Recent (2000)", [], now=now - timedelta(days=30))
+    cache.put("tmdb", "GB", "Ancient (2000)", [], now=now - timedelta(days=200))
+    cache.entries["tmdb|GB|Broken (2000)"] = {"services": []}  # no timestamp
+    cache.save()
+    assert list(json.loads(path.read_text(encoding="utf-8"))) == ["tmdb|GB|Recent (2000)"]

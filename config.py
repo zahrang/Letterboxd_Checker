@@ -40,11 +40,16 @@ MY_SERVICES = [
 # again. Higher = fewer API calls; lower = fresher results.
 CACHE_DAYS = 14
 
+# Cache entries not refreshed for this many days (e.g. films you've removed
+# from your watchlist) are deleted when the cache is saved.
+CACHE_PRUNE_DAYS = 90
+
 DATA_DIR = "data"
 CACHE_FILE = os.path.join(DATA_DIR, "cache.json")             # per-film results
 LEGACY_WATCHLIST_FILE = os.path.join(DATA_DIR, "watchlist.json")  # pre-per-user snapshot
 
 REQUEST_TIMEOUT = 10  # seconds, for every HTTP request
+LETTERBOXD_PAGE_DELAY = 0.3  # seconds between watchlist pages, to be polite
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

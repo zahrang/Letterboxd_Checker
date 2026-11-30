@@ -2,7 +2,7 @@
 
 import requests
 
-from config import REQUEST_TIMEOUT
+import net
 from services import BackendUnavailable, LookupFailed, canonical_service, split_title
 
 SEARCH_URL = "https://api.themoviedb.org/3/search/movie"
@@ -14,7 +14,7 @@ INCLUDED_TYPES = ("flatrate", "free", "ads")
 
 def _get(url, params):
     try:
-        response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
+        response = net.get(url, params=params)  # retries 429/5xx with backoff
     except requests.RequestException as e:
         raise LookupFailed(f"network error: {e}") from e
     if response.status_code == 401:

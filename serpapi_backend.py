@@ -2,7 +2,7 @@
 
 import requests
 
-from config import REQUEST_TIMEOUT
+import net
 from services import BackendUnavailable, LookupFailed, canonical_service, split_title
 
 SERPAPI_URL = "https://serpapi.com/search.json"
@@ -50,7 +50,8 @@ def lookup(title, region, api_key):
         "hl": "en",
     }
     try:
-        response = requests.get(SERPAPI_URL, params=params, timeout=REQUEST_TIMEOUT)
+        # 429 means the quota is used up, so only retry server errors.
+        response = net.get(SERPAPI_URL, params=params, retry_statuses=(500, 502, 503, 504))
     except requests.RequestException as e:
         raise LookupFailed(f"network error: {e}") from e
 

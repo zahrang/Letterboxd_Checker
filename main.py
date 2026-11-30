@@ -169,7 +169,7 @@ def main(argv=None):
     show_changes(previous, watchlist)
     save_watchlist(watchlist_file, watchlist)
 
-    cache = Cache(config.CACHE_FILE, args.cache_days)
+    cache = Cache(config.CACHE_FILE, args.cache_days, prune_days=config.CACHE_PRUNE_DAYS)
     try:
         results, failed, api_calls, stop_reason = check_films(watchlist, args, cache)
     finally:

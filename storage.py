@@ -39,6 +39,13 @@ def save_watchlist(path, watchlist):
     _save_json(path, watchlist)
 
 
+def _parse_time(entry):
+    try:
+        return datetime.fromisoformat(entry["checked_at"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 class Cache:
     """Maps (backend, region, title) -> services found plus when it was checked.
 
@@ -46,9 +53,10 @@ class Cache:
     never forces a re-check.
     """
 
-    def __init__(self, path, max_age_days):
+    def __init__(self, path, max_age_days, prune_days=None):
         self.path = path
         self.max_age = timedelta(days=max_age_days)
+        self.prune_age = timedelta(days=prune_days) if prune_days else None
         self.entries = _load_json(path, {})
 
     @staticmethod
@@ -60,11 +68,10 @@ class Cache:
         entry = self.entries.get(self.key(backend, region, title))
         if not entry:
             return None
-        now = now or datetime.now(timezone.utc)
-        try:
-            checked = datetime.fromisoformat(entry["checked_at"])
-        except (KeyError, ValueError):
+        checked = _parse_time(entry)
+        if checked is None:
             return None
+        now = now or datetime.now(timezone.utc)
         if now - checked > self.max_age:
             return None
         return entry["services"]
@@ -76,5 +83,17 @@ class Cache:
             "checked_at": now.isoformat(timespec="seconds"),
         }
 
+    def prune(self, now=None):
+        """Drop entries older than prune_days. Returns how many were removed."""
+        if self.prune_age is None:
+            return 0
+        now = now or datetime.now(timezone.utc)
+        stale = [k for k, entry in self.entries.items()
+                 if (_parse_time(entry) is None) or now - _parse_time(entry) > self.prune_age]
+        for k in stale:
+            del self.entries[k]
+        return len(stale)
+
     def save(self):
+        self.prune()
         _save_json(self.path, self.entries)
