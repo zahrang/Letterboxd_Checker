@@ -19,7 +19,7 @@ A command-line tool that reads your public Letterboxd watchlist and shows which 
 
 ## Prerequisites
 
-- Python 3.9+
+- Python 3.10+
 - A [SerpApi](https://serpapi.com/) API key (free tier: 100 searches/month) **or** a [TMDB](https://www.themoviedb.org/settings/api) API key (free)
 
 ## Installation
