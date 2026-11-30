@@ -1,8 +1,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 
-from storage import Cache, load_watchlist, save_watchlist
-from update import compare_watchlists
+from storage import Cache, compare_watchlists, load_watchlist, save_watchlist
 
 
 def test_compare_watchlists_preserves_order():

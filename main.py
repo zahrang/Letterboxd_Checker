@@ -19,8 +19,7 @@ import serpapi_backend
 import tmdb_backend
 from scraper import WatchlistError, fetch_watchlist
 from services import BackendUnavailable, LookupFailed, check_my_services, normalise_region
-from storage import Cache, load_watchlist, save_watchlist
-from update import compare_watchlists
+from storage import Cache, compare_watchlists, load_watchlist, save_watchlist
 
 BACKENDS = {
     "serpapi": (serpapi_backend.lookup, lambda: config.SERPAPI_KEY, "SerpApi (Google 'Available on')", 0.5),
@@ -242,8 +241,8 @@ def main(argv=None):
     console.print()
 
     if args.username == config.PLACEHOLDER_USERNAME:
-        console.print("[red]Set your Letterboxd username first: pass --username, or set "
-                      "USERNAME in config.py.[/red]")
+        console.print("[red]Set your Letterboxd username first: pass --username, or put "
+                      "USERNAME = \"...\" in config_local.py (see README).[/red]")
         return 1
 
     warn_about_config()

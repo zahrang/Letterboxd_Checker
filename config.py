@@ -1,4 +1,11 @@
-"""User settings. Command-line flags (see `python main.py --help`) override these."""
+"""User settings. Command-line flags (see `python main.py --help`) override these.
+
+Don't edit this file with your personal details: create `config_local.py`
+(gitignored) and put only the settings you want to change in it, e.g.
+
+    USERNAME = "my_letterboxd_name"
+    MY_SERVICES = ["Netflix", "BBC iPlayer"]
+"""
 
 import os
 
@@ -45,18 +52,27 @@ CACHE_DAYS = 14
 CACHE_PRUNE_DAYS = 90
 
 DATA_DIR = "data"
-CACHE_FILE = os.path.join(DATA_DIR, "cache.json")             # per-film results
-LEGACY_WATCHLIST_FILE = os.path.join(DATA_DIR, "watchlist.json")  # pre-per-user snapshot
 
 REQUEST_TIMEOUT = 10  # seconds, for every HTTP request
 LETTERBOXD_PAGE_DELAY = 0.3  # seconds between watchlist pages, to be polite
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.5",
     "Referer": "https://letterboxd.com/",
 }
+
+# Personal overrides. Imported last so they win over everything above.
+try:
+    from config_local import *  # noqa: E402,F401,F403
+except ImportError:
+    pass
+
+# Derived paths (after overrides, so a custom DATA_DIR is respected).
+CACHE_FILE = os.path.join(DATA_DIR, "cache.json")             # per-film results
+LEGACY_WATCHLIST_FILE = os.path.join(DATA_DIR, "watchlist.json")  # pre-per-user snapshot
 
 
 def watchlist_file(username):
