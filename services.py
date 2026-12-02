@@ -40,9 +40,16 @@ SERVICE_ALIASES = {
     "YouTube Free": "YouTube Premium",
     "Tubi": "Tubi",
     "Tubi TV": "Tubi",
+    # NOW (Sky's streaming service) has been listed as "Now TV", "NOW TV" and "NOW".
+    "NOW": "NOW",
+    "Now TV": "NOW",
+    "Now TV Cinema": "NOW",
+    "NOW Cinema": "NOW",
+    "MUBI": "MUBI",
+    "BFI Player": "BFI Player",
 }
 
-CANONICAL_SERVICES = sorted(set(SERVICE_ALIASES.values()))
+CANONICAL_SERVICES = sorted(set(SERVICE_ALIASES.values()), key=str.lower)
 
 _LOWER_ALIASES = {k.lower(): v for k, v in SERVICE_ALIASES.items()}
 
