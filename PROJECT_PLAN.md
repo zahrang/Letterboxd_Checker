@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stages 4 (PWA, installed on my iPhone) and 5 (hardening, cache in Upstash Redis) done. Stage 6 (portfolio): screenshots and README done, portfolio page in progress. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stages 4 (PWA, installed on my iPhone) and 5 (hardening, cache in Upstash Redis) done. Stage 6 (portfolio) done. Remaining: merge `web-app` into `main` and point Render at `main`. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -230,7 +230,7 @@ Each stage ends with something that works and has been committed.
 - [x] Screenshots in `docs/screenshots/`: iPhone search + services (real device), iPhone results and desktop search/results (demo username `cinephile_zee`, real data); metadata stripped
 - [x] ~~Short screen recording or GIF of a full run~~: not needed
 - [x] Update `README.md`: live demo link, screenshots, architecture diagram (Mermaid), API, deploy notes, web "Design decisions" (CLI docs kept below)
-- [ ] Add the project to `zahrang.github.io`: refresh the Projects card and add a project page linking to the live demo and the repo
+- [x] Add the project to `zahrang.github.io`: refreshed Projects card and a new project page (https://zahrang.github.io/Project3.html) linking to the live demo and the repo
 - [x] ~~Write a 2–3 sentence summary for my CV and applications~~: not needed for now
 
 ---
