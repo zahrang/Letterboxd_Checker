@@ -7,7 +7,7 @@
 // Strategy: stale-while-revalidate. The cached copy is shown at once and a fresh
 // copy is fetched in the background, so a new deploy appears on the next launch.
 // Bump VERSION when the list of files changes.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `watchlist-finder-${VERSION}`;
 const SHELL = [
   "/",

@@ -19,6 +19,21 @@ const grid = $("grid");
 
 const view = { data: null, service: "", query: "", sort: "watchlist" };
 
+// Shorter names for display. The API still gets the canonical names from services.py.
+const DISPLAY_NAMES = {
+  "Amazon Prime Video": "Prime Video",
+  "Apple TV Plus": "Apple TV+",
+  "Disney Plus": "Disney+",
+  "Paramount Plus": "Paramount+",
+};
+const displayName = (service) => DISPLAY_NAMES[service] || service;
+
+// Colour blocks for films with no poster: [background, text].
+const FALLBACK_COLOURS = [
+  ["#1f4e5a", "#f6dfb0"], ["#e8dcc3", "#2a1d18"], ["#3d5a3b", "#f6dfb0"],
+  ["#b84630", "#f9e3c2"], ["#2f2a4f", "#f6dfb0"], ["#f0b9a8", "#2a1d18"],
+];
+
 // ---------- Small DOM helper (textContent only, so API data is never parsed as HTML) ----------
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -32,6 +47,17 @@ function el(tag, attrs = {}, ...children) {
     if (child !== null && child !== undefined) node.append(child);
   }
   return node;
+}
+
+function checkIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "check");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5");
+  svg.append(path);
+  return svg;
 }
 
 // ---------- Saved settings ----------
@@ -60,6 +86,10 @@ function updateToggleAll() {
   const boxes = servicesBox.querySelectorAll("input");
   const allOn = boxes.length > 0 && [...boxes].every((input) => input.checked);
   toggleAll.textContent = allOn ? "Clear" : "Select all";
+  const count = selectedServices().length;
+  $("selected-count").replaceChildren(
+    ...(count ? [` · ${count} `, el("span", { class: "long", text: "selected" })] : []),
+  );
 }
 
 function renderServiceChoices(names, chosen) {
@@ -67,7 +97,7 @@ function renderServiceChoices(names, chosen) {
     ...names.map((name) =>
       el("label", { class: "chip" },
         el("input", { type: "checkbox", name: "services", value: name, checked: chosen.has(name) }),
-        el("span", { text: name }),
+        el("span", {}, checkIcon(), displayName(name)),
       ),
     ),
   );
@@ -235,7 +265,7 @@ function showResults(data, services, regionName) {
       el("h2", { text: "Nothing to stream right now" }),
       el("p", {
         text: `None of the ${data.total_films} films on ${data.username}'s watchlist are on `
-          + `${listJoin(services)} in ${regionName}.`,
+          + `${listJoin(services.map(displayName))} in ${regionName}.`,
       }),
       notesFor(data) ? el("p", { text: notesFor(data) }) : null,
     );
@@ -244,9 +274,11 @@ function showResults(data, services, regionName) {
 
   setStatus("");
   const count = data.matches.length;
-  $("summary").textContent = `${count} ${count === 1 ? "film" : "films"} you can watch`;
+  $("summary").textContent = `${count} ${count === 1 ? "film" : "films"} you can stream tonight`;
+  $("region-label").textContent = regionName;
+  $("from").textContent = `from @${data.username}'s watchlist`;
   $("notes").textContent = [
-    `From ${data.total_films} on ${data.username}'s watchlist, in ${regionName}.`,
+    `Checked ${data.checked} of ${data.total_films} films.`,
     notesFor(data),
   ].filter(Boolean).join(" ");
 
@@ -281,12 +313,12 @@ function renderFilters() {
   const option = (value, label, count) =>
     el("label", { class: "chip" },
       el("input", { type: "radio", name: "filter", value, checked: view.service === value }),
-      el("span", { text: label }, el("span", { class: "count", text: String(count) })),
+      el("span", {}, label, el("span", { class: "count", text: String(count) })),
     );
   const byCount = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   filters.replaceChildren(
     option("", "All", view.data.matches.length),
-    ...byCount.map(([service, count]) => option(service, service, count)),
+    ...byCount.map(([service, count]) => option(service, displayName(service), count)),
   );
 }
 
@@ -306,20 +338,33 @@ function visibleFilms() {
   return films.sort(sorters[view.sort]);
 }
 
+function fallbackPoster(title, year) {
+  let hash = 0;
+  for (const char of title) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+  const [bg, ink] = FALLBACK_COLOURS[hash % FALLBACK_COLOURS.length];
+  const block = el("div", { class: "fallback", style: `--fb-bg:${bg};--fb-ink:${ink}` },
+    el("span", { class: "fb-year", text: year ? String(year) : "" }),
+    el("span", { class: "fb-title", text: title }));
+  return block;
+}
+
 function filmCard(film) {
   const label = film.year ? `${film.title} (${film.year})` : film.title;
   const poster = el("div", { class: "poster" },
     film.poster_url
-      ? el("img", { src: film.poster_url, alt: `Poster for ${label}`, loading: "lazy", decoding: "async" })
-      : el("div", { class: "fallback", text: film.title }));
-  const body = [
-    poster,
-    el("h3", {}, film.title, film.year ? el("span", { class: "year", text: ` ${film.year}` }) : null),
-    el("div", { class: "badges" }, ...film.services.map((s) => el("span", { class: "badge", text: s }))),
-  ];
+      ? el("img", {
+        src: film.poster_url, alt: `Poster for ${label}`, loading: "lazy", decoding: "async",
+        "data-title": film.title, "data-year": film.year ?? "",
+      })
+      : fallbackPoster(film.title, film.year));
+  const info = el("div", { class: "info" },
+    el("h3", {}, film.title, film.year ? el("span", { class: "year-inline", text: ` (${film.year})` }) : null),
+    film.year ? el("p", { class: "year-line", text: String(film.year) }) : null,
+    el("div", { class: "badges" }, ...film.services.map((s) => el("span", { class: "badge", text: displayName(s) }))),
+  );
   const inner = film.letterboxd_url
-    ? el("a", { href: film.letterboxd_url, target: "_blank", rel: "noopener", title: `${label} on Letterboxd` }, ...body)
-    : el("div", {}, ...body);
+    ? el("a", { href: film.letterboxd_url, target: "_blank", rel: "noopener", title: `${label} on Letterboxd` }, poster, info)
+    : el("div", {}, poster, info);
   return el("li", { class: "card" }, inner);
 }
 
@@ -333,8 +378,7 @@ function renderGrid() {
 grid.addEventListener("error", (event) => {
   const img = event.target;
   if (img.tagName !== "IMG") return;
-  const title = img.closest(".card").querySelector("h3").firstChild.textContent;
-  img.replaceWith(el("div", { class: "fallback", text: title }));
+  img.replaceWith(fallbackPoster(img.dataset.title, img.dataset.year));
 }, true);
 
 $("filters").addEventListener("change", (event) => {
