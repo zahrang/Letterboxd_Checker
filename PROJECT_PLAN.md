@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend in `web/`, served at `/`, works in iPhone Safari). Next: Stage 4 (PWA). The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stage 4 (PWA) built; waiting on install to the iPhone Home Screen. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -210,10 +210,10 @@ Each stage ends with something that works and has been committed.
 **Done when:** it works well on the laptop and in iPhone Safari.
 
 ### Stage 4: PWA
-- [ ] `manifest.webmanifest` (name, short_name, colours, `display: standalone`)
-- [ ] App icons, including a 180×180 `apple-touch-icon`
-- [ ] iOS meta tags (`apple-mobile-web-app-capable`, status bar style)
-- [ ] Optional service worker to cache the app shell for faster launches
+- [x] `manifest.webmanifest` (name, short_name, colours, `display: standalone`)
+- [x] App icons, including a 180×180 `apple-touch-icon` (original ticket-stub design; source is `web/icons/icon.svg`)
+- [x] iOS meta tags (`apple-mobile-web-app-capable`, status bar style)
+- [x] Service worker caching the app shell (stale-while-revalidate; API calls never cached), so it opens instantly and offline
 - [ ] Install on my iPhone: Safari → Share → Add to Home Screen
 
 **Done when:** it launches from the Home Screen in its own app-like window, without the Safari address bar.

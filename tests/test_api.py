@@ -203,3 +203,21 @@ def test_frontend_is_served_at_root(client):
 def test_api_routes_take_precedence_over_static_files(client):
     assert client.get("/api/health").json() == {"status": "ok"}
     assert client.get("/no-such-file.txt").status_code == 404
+
+
+def test_pwa_files_are_served(client):
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.headers["content-type"].startswith("application/manifest+json")
+    data = manifest.json()
+    assert data["display"] == "standalone"
+    for icon in data["icons"]:
+        assert client.get(icon["src"]).status_code == 200, icon["src"]
+
+    worker = client.get("/service-worker.js")
+    assert worker.status_code == 200
+    assert "javascript" in worker.headers["content-type"]
+
+    page = client.get("/").text
+    assert 'rel="apple-touch-icon"' in page and 'rel="manifest"' in page
+    assert client.get("/icons/apple-touch-icon.png").status_code == 200

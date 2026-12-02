@@ -2,6 +2,7 @@
 
 // Talks to the FastAPI backend in app.py (same origin, so no CORS).
 const STORAGE_KEY = "watchlist-finder:v1";
+const SERVICES_KEY = "watchlist-finder:services"; // last service list from the API, for offline launches
 const REQUEST_TIMEOUT_MS = 180_000; // a cold start plus a cold ~200-film run fits well inside this
 
 const $ = (id) => document.getElementById(id);
@@ -96,9 +97,14 @@ async function init() {
     const response = await fetch("/api/services");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     names = (await response.json()).services;
+    try { localStorage.setItem(SERVICES_KEY, JSON.stringify(names)); } catch { /* not essential */ }
   } catch {
-    showFormError("Couldn't load the list of services. Refresh the page to try again.");
-    return;
+    // Offline or the server is down: fall back to the list from the last visit.
+    try { names = JSON.parse(localStorage.getItem(SERVICES_KEY)) || []; } catch { names = []; }
+    if (names.length === 0) {
+      showFormError("Couldn't load the list of services. Refresh the page to try again.");
+      return;
+    }
   }
   renderServiceChoices(names, new Set(saved.services || []));
 }
@@ -345,3 +351,10 @@ $("sort").addEventListener("change", (event) => {
 });
 
 init();
+
+// Offline-capable app shell (see service-worker.js). Not essential, so failures are ignored.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+  });
+}

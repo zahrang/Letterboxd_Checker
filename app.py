@@ -8,6 +8,7 @@ into the environment by config.py). TMDB is the default backend; SerpApi is
 only available when ENABLE_SERPAPI=1, so public visitors can't use up its quota.
 """
 
+import mimetypes
 import os
 import re
 from functools import lru_cache
@@ -168,4 +169,5 @@ def check(
 # The frontend (web/) is served from "/". Mounted last so the /api routes above
 # take precedence; html=True serves index.html for "/".
 WEB_DIR = Path(__file__).resolve().parent / "web"
+mimetypes.add_type("application/manifest+json", ".webmanifest")  # not in Python's default table
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
