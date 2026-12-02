@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 (frontend in `web/`, served at `/`) built; waiting on a real-iPhone check before Stage 4 (PWA). The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend in `web/`, served at `/`, works in iPhone Safari). Next: Stage 4 (PWA). The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -205,7 +205,7 @@ Each stage ends with something that works and has been committed.
 - [x] Dark, cinematic theme that's my own design (no Letterboxd logo or branding)
 - [x] TMDB / JustWatch attribution in the footer
 - [x] Checked in a phone-sized and a desktop browser window (Edge)
-- [ ] Check on a real iPhone in Safari
+- [x] Check on a real iPhone in Safari
 
 **Done when:** it works well on the laptop and in iPhone Safari.
 
