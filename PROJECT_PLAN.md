@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stage 4 (PWA) built; waiting on install to the iPhone Home Screen. Stage 5 (hardening) done, with the cache in Upstash Redis. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stages 4 (PWA, installed on my iPhone) and 5 (hardening, cache in Upstash Redis) done. Stage 6 (portfolio): screenshots and README done, portfolio page in progress. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -214,7 +214,7 @@ Each stage ends with something that works and has been committed.
 - [x] App icons, including a 180×180 `apple-touch-icon` (original ticket-stub design; source is `web/icons/icon.svg`)
 - [x] iOS meta tags (`apple-mobile-web-app-capable`, status bar style)
 - [x] Service worker caching the app shell (stale-while-revalidate; API calls never cached), so it opens instantly and offline
-- [ ] Install on my iPhone: Safari → Share → Add to Home Screen
+- [x] Install on my iPhone: Safari → Share → Add to Home Screen
 
 **Done when:** it launches from the Home Screen in its own app-like window, without the Safari address bar.
 
@@ -227,11 +227,11 @@ Each stage ends with something that works and has been committed.
 - [x] Logging: one line per check (films, cache hits, lookups, failures, timings), each failed lookup, rate-limit and busy refusals, cache store problems
 
 ### Stage 6: Portfolio
-- [ ] Screenshots: iPhone results, iPhone home screen icon, desktop view
-- [ ] Short screen recording or GIF of a full run
-- [ ] Update `README.md`: live demo link, screenshots, architecture diagram, "Design decisions" (keep the existing section and add the web decisions)
-- [ ] Add a project card to `zahrang.github.io` linking to the live demo and the repo
-- [ ] Write a 2–3 sentence summary for my CV and applications
+- [x] Screenshots in `docs/screenshots/`: iPhone search + services (real device), iPhone results and desktop search/results (demo username `cinephile_zee`, real data); metadata stripped
+- [x] ~~Short screen recording or GIF of a full run~~: not needed
+- [x] Update `README.md`: live demo link, screenshots, architecture diagram (Mermaid), API, deploy notes, web "Design decisions" (CLI docs kept below)
+- [ ] Add the project to `zahrang.github.io`: refresh the Projects card and add a project page linking to the live demo and the repo
+- [x] ~~Write a 2–3 sentence summary for my CV and applications~~: not needed for now
 
 ---
 
