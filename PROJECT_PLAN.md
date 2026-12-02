@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stage 4 (PWA) built; waiting on install to the iPhone Home Screen. Stage 5 (hardening) built; persistent cache needs an optional Upstash account. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stage 4 (PWA) built; waiting on install to the iPhone Home Screen. Stage 5 (hardening) done, with the cache in Upstash Redis. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -220,7 +220,7 @@ Each stage ends with something that works and has been committed.
 
 ### Stage 5: Hardening
 - [x] Cache that works on the host: in memory, saved to a pluggable store (`storage.FileStore` locally, `storage.UpstashStore` when `UPSTASH_REDIS_REST_URL`/`_TOKEN` are set). Upstash failures are logged, never fatal
-- [ ] Create the free Upstash Redis database and add its two env vars on Render (optional: without it the cache resets when the app sleeps)
+- [x] Create the free Upstash Redis database and add its two env vars on Render (done: the live app writes `watchlist-finder:cache`, ~33 KB for a 194-film watchlist)
 - [x] Rate limiting per IP on `/api/check` (12 checks / 10 min, 429 + `Retry-After`; invalid requests don't count) and at most 3 checks running at once (503 "busy")
 - [x] Input validation (username format, region code, known services)
 - [x] Timeouts: 10s per HTTP request (already), a 60s lookup budget per check (partial results + "run again", answers so far cached), watchlists capped at 40 pages (~1,100 films, reported as `truncated`)
