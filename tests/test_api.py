@@ -189,3 +189,17 @@ def test_services_endpoint(client):
 
 def test_health(client):
     assert client.get("/api/health").json() == {"status": "ok"}
+
+
+def test_frontend_is_served_at_root(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert 'src="app.js"' in response.text
+    for asset in ("/app.js", "/styles.css"):
+        assert client.get(asset).status_code == 200
+
+
+def test_api_routes_take_precedence_over_static_files(client):
+    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/no-such-file.txt").status_code == 404

@@ -76,6 +76,16 @@ python main.py --export results.csv             # also save every film's result 
 python main.py --help
 ```
 
+### Web app
+
+The same checker also runs as a web app (FastAPI backend + a plain HTML/CSS/JS page in `web/`):
+
+```bash
+python -m uvicorn app:app --reload   # needs TMDB_API_KEY in the environment or .env
+```
+
+Open http://127.0.0.1:8000 for the page, or http://127.0.0.1:8000/docs for the API. It deploys to Render with `render.yaml`.
+
 ## How it works
 
 1. Scrapes the HTML pages of your public Letterboxd watchlist (`letterboxd.com/<user>/watchlist/page/N/`).

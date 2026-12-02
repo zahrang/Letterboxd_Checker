@@ -1,6 +1,7 @@
 """Web API for the watchlist checker (FastAPI).
 
-Run locally with:  python -m uvicorn app:app --reload   (docs at /docs)
+Run locally with:  python -m uvicorn app:app --reload
+Then open http://127.0.0.1:8000 for the web page (API docs at /docs).
 
 API keys come only from environment variables (a local .env file is loaded
 into the environment by config.py). TMDB is the default backend; SerpApi is
@@ -10,9 +11,11 @@ only available when ENABLE_SERPAPI=1, so public visitors can't use up its quota.
 import os
 import re
 from functools import lru_cache
+from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 
 import checker
 import config
@@ -160,3 +163,9 @@ def check(
         "api_calls": result.api_calls,
         "stopped_reason": result.stop_reason,
     }
+
+
+# The frontend (web/) is served from "/". Mounted last so the /api routes above
+# take precedence; html=True serves index.html for "/".
+WEB_DIR = Path(__file__).resolve().parent / "web"
+app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

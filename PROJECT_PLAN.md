@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Next: Stage 3 (frontend). The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 (frontend in `web/`, served at `/`) built; waiting on a real-iPhone check before Stage 4 (PWA). The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -197,13 +197,15 @@ Each stage ends with something that works and has been committed.
 **Done when:** the deployed `/api/check` works for my username.
 
 ### Stage 3: Frontend
-- [ ] Mobile-first page: username input, region select, service checkboxes and a "Find films" button
-- [ ] Remember the username and services in `localStorage`
-- [ ] Loading state (progress or spinner), error messages and an empty state
-- [ ] Results as a poster grid: title, year and service badges, each linking to the film's Letterboxd page
-- [ ] Filter/sort results by service and by title
-- [ ] Dark, cinematic theme that's my own design (no Letterboxd logo or branding)
-- [ ] TMDB / JustWatch attribution in the footer
+- [x] Mobile-first page: username input, region select, service checkboxes and a "Find films" button
+- [x] Remember the username and services in `localStorage`
+- [x] Loading state (progress or spinner), error messages and an empty state
+- [x] Results as a poster grid: title, year and service badges, each linking to the film's Letterboxd page
+- [x] Filter/sort results by service and by title
+- [x] Dark, cinematic theme that's my own design (no Letterboxd logo or branding)
+- [x] TMDB / JustWatch attribution in the footer
+- [x] Checked in a phone-sized and a desktop browser window (Edge)
+- [ ] Check on a real iPhone in Safari
 
 **Done when:** it works well on the laptop and in iPhone Safari.
 
