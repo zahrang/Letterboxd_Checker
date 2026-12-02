@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stages 4 (PWA, installed on my iPhone) and 5 (hardening, cache in Upstash Redis) done. Stage 6 (portfolio) done. Remaining: merge `web-app` into `main` and point Render at `main`. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** complete. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stages 4 (PWA, installed on my iPhone) and 5 (hardening, cache in Upstash Redis) done. Stage 6 (portfolio) done. `web-app` merged into `main` (PR #1); Render deploys from `main`. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
