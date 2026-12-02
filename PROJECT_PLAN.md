@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–1 done (shared checker + API); Stage 2 (early deploy to Render) underway. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Next: Stage 3 (frontend). The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -190,9 +190,9 @@ Each stage ends with something that works and has been committed.
 
 ### Stage 2: Early deploy (risk check)
 - [x] Add `render.yaml` (free web service, health check on `/api/health`, `TMDB_API_KEY` entered in the dashboard)
-- [ ] Deploy the API alone to Render with `TMDB_API_KEY` set as an environment variable
-- [ ] **Test whether Letterboxd blocks the host's IP** (see Risks)
-- [ ] If it's blocked, implement the fallback (CSV upload) before going further
+- [x] Deploy the API alone to Render with `TMDB_API_KEY` set as an environment variable (live at `https://letterboxd-watchlist-finder-98m1.onrender.com`)
+- [x] **Test whether Letterboxd blocks the host's IP** (see Risks): not blocked. A cold `/api/check` on a 194-film watchlist returned 200 in ~23s, all 194 films checked, 0 failures
+- [x] ~~If it's blocked, implement the fallback (CSV upload)~~: not needed
 
 **Done when:** the deployed `/api/check` works for my username.
 
