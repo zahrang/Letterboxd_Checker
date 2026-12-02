@@ -190,7 +190,7 @@ Each stage ends with something that works and has been committed.
 
 ### Stage 2: Early deploy (risk check)
 - [x] Add `render.yaml` (free web service, health check on `/api/health`, `TMDB_API_KEY` entered in the dashboard)
-- [x] Deploy the API alone to Render with `TMDB_API_KEY` set as an environment variable (live at `https://letterboxd-watchlist-finder-98m1.onrender.com`)
+- [x] Deploy the API alone to Render with `TMDB_API_KEY` set as an environment variable (first deployed at `letterboxd-watchlist-finder-98m1.onrender.com`; moved to `https://watchlist-finder.onrender.com`)
 - [x] **Test whether Letterboxd blocks the host's IP** (see Risks): not blocked. A cold `/api/check` on a 194-film watchlist returned 200 in ~23s, all 194 films checked, 0 failures
 - [x] ~~If it's blocked, implement the fallback (CSV upload)~~: not needed
 

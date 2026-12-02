@@ -3,7 +3,7 @@
 # the values of any env var marked `sync: false` (they are never stored in git).
 services:
   - type: web
-    name: letterboxd-watchlist-finder
+    name: watchlist-finder
     runtime: python
     plan: free
     branch: web-app
