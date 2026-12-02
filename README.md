@@ -86,6 +86,14 @@ python -m uvicorn app:app --reload   # needs TMDB_API_KEY in the environment or 
 
 Open http://127.0.0.1:8000 for the page, or http://127.0.0.1:8000/docs for the API. It deploys to Render with `render.yaml`.
 
+Optional environment variables for the web app:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | not set | Keep the cache in a free [Upstash](https://upstash.com/) Redis database so it survives restarts (otherwise it's `data/cache.json`) |
+| `CHECK_TIME_LIMIT` | `60` | Seconds a check may spend on lookups before returning partial results |
+| `RATE_LIMIT` | `12` | Checks allowed per IP per 10 minutes |
+
 ## How it works
 
 1. Scrapes the HTML pages of your public Letterboxd watchlist (`letterboxd.com/<user>/watchlist/page/N/`).

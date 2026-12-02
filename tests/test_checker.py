@@ -110,3 +110,29 @@ def test_tmdb_lookup_details_and_plain_lookup(monkeypatch):
     assert tmdb_backend.lookup("Rope (1948)", "GB", "key") == ["Netflix"]  # existing callers unchanged
     assert tmdb_backend.poster_url("/rope.jpg") == "https://image.tmdb.org/t/p/w342/rope.jpg"
     assert tmdb_backend.poster_url(None) is None
+
+
+def test_time_limit_stops_new_lookups(tmp_path):
+    cache = _cache(tmp_path)
+    now = [0.0]
+    looked_up = []
+
+    def slow_lookup(title, region, api_key):
+        looked_up.append(title)
+        now[0] += 10  # each lookup "takes" 10 seconds
+        return ["Netflix"]
+
+    films = [f"Film {i} (2000)" for i in range(5)]
+    result = check_films(films, slow_lookup, "key", "tmdb", "GB", cache,
+                                 max_workers=1, time_limit=25, clock=lambda: now[0])
+    assert looked_up == films[:3]  # started at t=0, 10, 20; t=30 is past the limit
+    assert list(result.results) == films[:3]
+    assert result.failed == films[3:]
+    assert result.timed_out
+    assert "2 films" in result.stop_reason
+    # Answers found before the limit are cached, so a second run only does the rest.
+    looked_up.clear()
+    now[0] = 0
+    again = check_films(films, slow_lookup, "key", "tmdb", "GB", cache,
+                                max_workers=1, time_limit=25, clock=lambda: now[0])
+    assert looked_up == films[3:] and not again.failed and not again.timed_out

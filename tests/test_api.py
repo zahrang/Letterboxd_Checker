@@ -39,7 +39,8 @@ def client(tmp_path, monkeypatch, calls):
 
     monkeypatch.setenv("TMDB_API_KEY", "test-key")
     monkeypatch.delenv("ENABLE_SERPAPI", raising=False)
-    monkeypatch.setattr(web, "fetch_watchlist", lambda username: dict(WATCHLIST))
+    monkeypatch.setattr(web, "fetch_watchlist", lambda username, **kw: dict(WATCHLIST))
+    monkeypatch.setattr(web, "check_limiter", web.RateLimiter(1000, 600))
     monkeypatch.setitem(web.BACKENDS, "tmdb", web.Backend(fake_lookup, "TMDB_API_KEY", 0.0, 4))
     cache = Cache(str(tmp_path / "cache.json"), max_age_days=14)
     web.app.dependency_overrides[web.get_cache] = lambda: cache
@@ -65,6 +66,7 @@ def test_check_returns_plan_shaped_json(client):
         }],
         "api_calls": 3,
         "stopped_reason": None,
+        "truncated": False,
     }
 
 
@@ -111,7 +113,7 @@ def test_service_typo_gets_a_suggestion(client):
 
 
 def test_unknown_user_is_404(client, monkeypatch):
-    def not_found(username):
+    def not_found(username, **kw):
         raise UserNotFound("Letterboxd user 'nobody' not found")
 
     monkeypatch.setattr(web, "fetch_watchlist", not_found)
@@ -119,7 +121,7 @@ def test_unknown_user_is_404(client, monkeypatch):
 
 
 def test_letterboxd_unreachable_is_502(client, monkeypatch):
-    def down(username):
+    def down(username, **kw):
         raise WatchlistError("network error")
 
     monkeypatch.setattr(web, "fetch_watchlist", down)
@@ -178,7 +180,7 @@ def test_serpapi_needs_enable_flag(client, monkeypatch):
 
 
 def test_empty_watchlist(client, monkeypatch):
-    monkeypatch.setattr(web, "fetch_watchlist", lambda username: {})
+    monkeypatch.setattr(web, "fetch_watchlist", lambda username, **kw: {})
     body = client.get("/api/check", params={"username": "someone"}).json()
     assert body["total_films"] == 0 and body["matches"] == []
 
@@ -221,3 +223,69 @@ def test_pwa_files_are_served(client):
     page = client.get("/").text
     assert 'rel="apple-touch-icon"' in page and 'rel="manifest"' in page
     assert client.get("/icons/apple-touch-icon.png").status_code == 200
+
+
+# ---------- Stage 5: limits ----------
+
+def test_rate_limit_returns_429_with_retry_after(client, monkeypatch):
+    monkeypatch.setattr(web, "check_limiter", web.RateLimiter(2, 600))
+    params = {"username": "someone"}
+    assert client.get("/api/check", params=params).status_code == 200
+    assert client.get("/api/check", params=params).status_code == 200
+    r = client.get("/api/check", params=params)
+    assert r.status_code == 429
+    assert int(r.headers["Retry-After"]) > 0
+    # Another visitor (different forwarded IP) isn't affected.
+    other = client.get("/api/check", params=params, headers={"X-Forwarded-For": "203.0.113.9"})
+    assert other.status_code == 200
+
+
+def test_invalid_requests_dont_count_towards_the_limit(client, monkeypatch):
+    monkeypatch.setattr(web, "check_limiter", web.RateLimiter(1, 600))
+    assert client.get("/api/check", params={"username": "bad name!"}).status_code == 422
+    assert client.get("/api/check", params={"username": "someone"}).status_code == 200
+
+
+def test_rate_limiter_window_slides():
+    now = [0.0]
+    limiter = web.RateLimiter(2, 60, clock=lambda: now[0])
+    assert limiter.check("a") == 0 and limiter.check("a") == 0
+    assert limiter.check("a") > 0
+    now[0] = 61
+    assert limiter.check("a") == 0
+
+
+def test_busy_server_returns_503(client, monkeypatch):
+    slots = web.threading.BoundedSemaphore(1)
+    slots.acquire()  # another check is already running
+    monkeypatch.setattr(web, "check_slots", slots)
+    r = client.get("/api/check", params={"username": "someone"})
+    assert r.status_code == 503 and "busy" in r.json()["detail"]
+
+
+def test_truncated_watchlist_is_reported(client, monkeypatch):
+    from scraper import Watchlist
+
+    seen = {}
+
+    def big(username, max_pages=None, **kw):
+        seen["max_pages"] = max_pages
+        films = Watchlist(WATCHLIST)
+        films.truncated = True
+        return films
+
+    monkeypatch.setattr(web, "fetch_watchlist", big)
+    body = client.get("/api/check", params={"username": "someone"}).json()
+    assert body["truncated"] is True
+    assert seen["max_pages"] == web.MAX_WATCHLIST_PAGES
+
+
+def test_client_ip_prefers_proxy_headers():
+    class FakeRequest:
+        def __init__(self, headers):
+            self.headers = headers
+            self.client = None
+
+    assert web.client_ip(FakeRequest({"x-forwarded-for": "1.2.3.4, 10.0.0.1"})) == "1.2.3.4"
+    assert web.client_ip(FakeRequest({"cf-connecting-ip": "5.6.7.8", "x-forwarded-for": "1.2.3.4"})) == "5.6.7.8"
+    assert web.client_ip(FakeRequest({})) == "unknown"

@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stage 4 (PWA) built; waiting on install to the iPhone Home Screen. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–2 done (shared checker + API, deployed to Render; Letterboxd doesn't block it). Stage 3 done (frontend works in iPhone Safari). Stage 4 (PWA) built; waiting on install to the iPhone Home Screen. Stage 5 (hardening) built; persistent cache needs an optional Upstash account. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -219,11 +219,12 @@ Each stage ends with something that works and has been committed.
 **Done when:** it launches from the Home Screen in its own app-like window, without the Safari address bar.
 
 ### Stage 5: Hardening
-- [ ] Cache that works on the host (in-memory + optional free hosted DB; see Risks)
-- [ ] Basic rate limiting per IP on `/api/check`
-- [ ] Input validation (username format, region code, known services)
-- [ ] Timeouts so a slow Letterboxd/TMDB request can't hang the page
-- [ ] Logging for failed lookups
+- [x] Cache that works on the host: in memory, saved to a pluggable store (`storage.FileStore` locally, `storage.UpstashStore` when `UPSTASH_REDIS_REST_URL`/`_TOKEN` are set). Upstash failures are logged, never fatal
+- [ ] Create the free Upstash Redis database and add its two env vars on Render (optional: without it the cache resets when the app sleeps)
+- [x] Rate limiting per IP on `/api/check` (12 checks / 10 min, 429 + `Retry-After`; invalid requests don't count) and at most 3 checks running at once (503 "busy")
+- [x] Input validation (username format, region code, known services)
+- [x] Timeouts: 10s per HTTP request (already), a 60s lookup budget per check (partial results + "run again", answers so far cached), watchlists capped at 40 pages (~1,100 films, reported as `truncated`)
+- [x] Logging: one line per check (films, cache hits, lookups, failures, timings), each failed lookup, rate-limit and busy refusals, cache store problems
 
 ### Stage 6: Portfolio
 - [ ] Screenshots: iPhone results, iPhone home screen icon, desktop view

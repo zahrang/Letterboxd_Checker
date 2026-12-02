@@ -1,9 +1,19 @@
-"""On-disk state: last run's watchlist and the per-film availability cache."""
+"""Saved state: last run's watchlist and the per-film availability cache.
+
+The cache lives in memory and is persisted through a "store": a JSON file by
+default (the CLI, local runs), or Upstash Redis for the web app, whose disk on
+a free host is wiped on every restart.
+"""
 
 import json
+import logging
 import os
 import threading
 from datetime import datetime, timedelta, timezone
+
+import requests
+
+log = logging.getLogger(__name__)
 
 
 def _load_json(path, default):
@@ -55,6 +65,52 @@ def _parse_time(entry):
         return None
 
 
+class FileStore:
+    """Persists the cache as a JSON file."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def load(self):
+        return _load_json(self.path, {})
+
+    def save(self, entries):
+        _save_json(self.path, entries)
+
+
+class UpstashStore:
+    """Persists the cache as one JSON value in Upstash Redis, through its REST API
+    (free tier; no Redis driver needed). Failures are logged, never raised: the
+    app keeps working from memory and simply re-checks films after a restart."""
+
+    def __init__(self, url, token, key="watchlist-finder:cache", timeout=10):
+        self.url = url.rstrip("/")
+        self.headers = {"Authorization": f"Bearer {token}"}
+        self.key = key
+        self.timeout = timeout
+
+    def _command(self, *args):
+        response = requests.post(self.url, json=list(args), headers=self.headers, timeout=self.timeout)
+        response.raise_for_status()
+        return response.json().get("result")
+
+    def load(self):
+        try:
+            raw = self._command("GET", self.key)
+            entries = json.loads(raw) if raw else {}
+            log.info("Loaded %d cache entries from Upstash", len(entries))
+            return entries if isinstance(entries, dict) else {}
+        except (requests.RequestException, ValueError) as e:
+            log.warning("Couldn't load the cache from Upstash: %s", e)
+            return {}
+
+    def save(self, entries):
+        try:
+            self._command("SET", self.key, json.dumps(entries, ensure_ascii=False))
+        except (requests.RequestException, ValueError) as e:
+            log.warning("Couldn't save the cache to Upstash: %s", e)
+
+
 class Cache:
     """Maps (backend, region, title) -> services found plus when it was checked.
 
@@ -65,12 +121,14 @@ class Cache:
     Safe to use from several threads (concurrent lookups write to it).
     """
 
-    def __init__(self, path, max_age_days, prune_days=None):
-        self.path = path
+    def __init__(self, path, max_age_days, prune_days=None, store=None):
+        """`path` is the JSON file to use, unless another `store` is given."""
+        self.store = store or FileStore(path)
         self.max_age = timedelta(days=max_age_days)
         self.prune_age = timedelta(days=prune_days) if prune_days else None
-        self.entries = _load_json(path, {})
+        self.entries = self.store.load()
         self._lock = threading.RLock()  # guards writes and iteration over entries
+        self._save_lock = threading.Lock()  # one save at a time, so an older snapshot never lands last
 
     @staticmethod
     def key(backend, region, title):
@@ -120,6 +178,8 @@ class Cache:
         return len(stale)
 
     def save(self):
-        with self._lock:
-            self.prune()
-            _save_json(self.path, self.entries)
+        with self._save_lock:
+            with self._lock:
+                self.prune()
+                snapshot = dict(self.entries)  # copy, so a slow upload doesn't block lookups
+            self.store.save(snapshot)

@@ -23,7 +23,8 @@ class CheckResult:
     details: dict = field(default_factory=dict)   # {title: {"tmdb_id": ..., "poster_path": ...}} when known
     api_calls: int = 0                             # lookups attempted (successful or LookupFailed)
     succeeded: int = 0                             # lookups that returned an answer
-    stop_reason: Optional[str] = None              # set if a BackendUnavailable error stopped the run
+    stop_reason: Optional[str] = None              # set if a BackendUnavailable error or the time limit stopped the run
+    timed_out: bool = False                        # True if the time limit stopped the run
 
 
 def _split(result):
@@ -34,7 +35,8 @@ def _split(result):
 
 
 def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False, delay=0.0,
-                max_workers=DEFAULT_WORKERS, on_done=None, on_failed=None):
+                max_workers=DEFAULT_WORKERS, on_done=None, on_failed=None, time_limit=None,
+                clock=time.monotonic):
     """Find which services each film in `films` is on.
 
     - Fresh cache entries are reused (unless `refresh`); new answers are cached,
@@ -43,6 +45,9 @@ def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False
       after a lookup, to stay within the backend's rate limit.
     - A BackendUnavailable error (bad key, quota used up) stops new lookups.
       Lookups already in progress finish; films not yet looked up count as failed.
+    - With `time_limit` (seconds), no new lookup starts once it has passed; the
+      result has timed_out=True and the unchecked films count as failed. Answers
+      found so far are cached, so running the check again picks up the rest.
 
     `on_done(title)` is called once per film when it's resolved, and
     `on_failed(title, error)` for each LookupFailed. Both run in the calling
@@ -52,6 +57,8 @@ def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False
     found, failed, changes, details = {}, set(), {}, {}
     stop = threading.Event()
     stop_reasons = []
+    deadline = clock() + time_limit if time_limit is not None else None
+    timed_out = threading.Event()
 
     pending = []
     for title in films:
@@ -70,6 +77,9 @@ def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False
         """Runs in a worker thread. Returns (outcome, payload)."""
         if stop.is_set():
             return "skipped", None
+        if deadline is not None and clock() >= deadline:
+            timed_out.set()
+            return "timed_out", None
         try:
             services, extra = _split(lookup(title, region, api_key))
         except LookupFailed as e:
@@ -84,6 +94,7 @@ def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False
             time.sleep(delay)
         return "ok", (services, before, extra)
 
+    unchecked = 0  # films skipped because of the time limit
     if pending:
         pool = ThreadPoolExecutor(max_workers=max(1, max_workers))
         try:
@@ -106,8 +117,10 @@ def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False
                     failed.add(title)
                     if on_failed:
                         on_failed(title, payload)
-                else:  # "stopped" or "skipped"
+                else:  # "stopped", "skipped" or "timed_out"
                     failed.add(title)
+                    if outcome == "timed_out":
+                        unchecked += 1
                 if on_done:
                     on_done(title)
         except BaseException:
@@ -123,5 +136,10 @@ def check_films(films, lookup, api_key, backend, region, cache, *, refresh=False
     out.failed = [t for t in films if t in failed]
     out.changes = {t: changes[t] for t in films if t in changes}
     out.details = {t: details[t] for t in films if t in details}
-    out.stop_reason = stop_reasons[0] if stop_reasons else None
+    out.timed_out = timed_out.is_set()
+    if stop_reasons:
+        out.stop_reason = stop_reasons[0]
+    elif out.timed_out:
+        out.stop_reason = (f"Time limit reached before {unchecked} films were checked. "
+                           "Run the check again to finish them; results so far are saved.")
     return out

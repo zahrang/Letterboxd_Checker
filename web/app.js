@@ -201,6 +201,7 @@ async function runCheck({ username, region, services }) {
 function errorTitle(status) {
   if (status === 404) return "User not found";
   if (status === 422) return "Check your details";
+  if (status === 429) return "Slow down a little";
   return "Something went wrong";
 }
 
@@ -289,9 +290,10 @@ function showResults(data, services, regionName) {
 
 function notesFor(data) {
   const notes = [];
+  if (data.truncated) notes.push(`Only the first ${data.total_films} films were checked: that's a very long watchlist.`);
   const failed = data.failed.length;
   if (failed) notes.push(`${failed} ${failed === 1 ? "film" : "films"} couldn't be checked.`);
-  if (data.stopped_reason) notes.push(`Stopped early: ${data.stopped_reason}`);
+  if (data.stopped_reason) notes.push(data.stopped_reason);
   return notes.join(" ");
 }
 

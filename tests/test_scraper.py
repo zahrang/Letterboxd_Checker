@@ -43,3 +43,16 @@ def test_fetch_watchlist_unknown_user(monkeypatch):
     monkeypatch.setattr(scraper.net, "get", lambda url, **kw: FakeResponse(404))
     with pytest.raises(scraper.WatchlistError, match="not found"):
         scraper.fetch_watchlist("nobody", page_delay=0)
+
+
+def test_fetch_watchlist_max_pages(monkeypatch):
+    calls = []
+
+    def every_page_has_next(url, **kw):
+        calls.append(url)
+        return FakeResponse(200, FIXTURE)
+
+    monkeypatch.setattr(scraper.net, "get", every_page_has_next)
+    films = scraper.fetch_watchlist("someone", page_delay=0, max_pages=2)
+    assert len(calls) == 2
+    assert films.truncated
