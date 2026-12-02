@@ -2,7 +2,7 @@
 
 Turning the `letterboxd_checker` command-line tool into a web app that can be installed on an iPhone (as a PWA) and shown on my portfolio.
 
-> **Status:** planning. The existing CLI (`python main.py`) must keep working throughout.
+> **Status:** in progress. Stages 0–1 done (shared checker + API); Stage 2 (early deploy to Render) underway. The existing CLI (`python main.py`) must keep working throughout.
 
 ---
 
@@ -189,6 +189,7 @@ Each stage ends with something that works and has been committed.
 **Done when:** `uvicorn app:app --reload` runs locally and `/api/check?username=…` returns the correct JSON.
 
 ### Stage 2: Early deploy (risk check)
+- [x] Add `render.yaml` (free web service, health check on `/api/health`, `TMDB_API_KEY` entered in the dashboard)
 - [ ] Deploy the API alone to Render with `TMDB_API_KEY` set as an environment variable
 - [ ] **Test whether Letterboxd blocks the host's IP** (see Risks)
 - [ ] If it's blocked, implement the fallback (CSV upload) before going further
