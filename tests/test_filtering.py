@@ -59,6 +59,10 @@ def test_canonical_service_is_case_insensitive():
     assert canonical_service("disney+") == "Disney Plus"
     assert canonical_service("Max") == "HBO Max"
     assert canonical_service("Nope") is None
+    assert canonical_service("Now TV") == "NOW"
+    assert canonical_service("mubi") == "MUBI"
+    assert canonical_service("BFI Player") == "BFI Player"
+    assert canonical_service("MUBI Amazon Channel") is None  # add-on channels never match
 
 
 def test_check_my_services_flags_aliases_and_unknowns():

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0e13">
+  <meta name="description" content="See which films on a public Letterboxd watchlist you can stream right now.">
+  <title>Watchlist Finder</title>
+
+  <!-- Installable app (PWA) -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Watchlist">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16a1 1 0 0 1 1 1v3.5a2.5 2.5 0 0 0 0 5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3.5a2.5 2.5 0 0 0 0-5V6a1 1 0 0 1 1-1z"/>
+          <path d="M8.5 12.3l2.4 2.4 4.6-4.9"/>
+        </svg>
+        Watchlist Finder
+      </a>
+      <span class="topbar-note mono">Public watchlists only</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow mono">Admit one · Tonight</p>
+      <h1>What's on your watchlist that you can stream tonight?</h1>
+      <p class="lede">Enter your Letterboxd username, pick the services you pay for, and we'll show you what's ready to watch.</p>
+    </section>
+
+    <form id="search" class="panel" novalidate>
+      <div class="form-row">
+        <label class="field grow">
+          <span class="label mono">Letterboxd username</span>
+          <span class="prefixed">
+            <span class="prefix" aria-hidden="true">letterboxd.com/</span>
+            <input id="username" name="username" type="text" autocomplete="off" autocapitalize="none"
+                   autocorrect="off" spellcheck="false" maxlength="40" required
+                   pattern="[A-Za-z0-9_]{1,40}" placeholder="username">
+          </span>
+        </label>
+        <label class="field region">
+          <span class="label mono">Region</span>
+          <select id="region" name="region">
+            <option value="GB">UK</option>
+            <option value="IE">Ireland</option>
+            <option value="US">US</option>
+            <option value="CA">Canada</option>
+            <option value="AU">Australia</option>
+            <option value="NZ">New Zealand</option>
+            <option value="DE">Germany</option>
+            <option value="FR">France</option>
+            <option value="ES">Spain</option>
+            <option value="IT">Italy</option>
+            <option value="NL">Netherlands</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="field">
+        <legend class="label mono">
+          <span>Your services<span id="selected-count"></span></span>
+          <button type="button" id="toggle-all" class="link">Select all</button>
+        </legend>
+        <div id="services" class="chips" role="group"></div>
+      </fieldset>
+
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <button id="submit" type="submit" class="primary">
+        Find films
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+
+    <section id="status" class="status" aria-live="polite" hidden></section>
+
+    <section id="results" class="results" hidden>
+      <div class="results-head">
+        <div>
+          <p class="eyebrow mono muted">Now showing · <span id="region-label"></span></p>
+          <h2 id="summary"></h2>
+        </div>
+        <p id="from" class="from"></p>
+      </div>
+      <p id="notes" class="notes"></p>
+      <div class="controls">
+        <div id="filters" class="chips small" role="group" aria-label="Filter by service"></div>
+        <div class="control-row">
+          <input id="query" type="search" placeholder="Search titles" aria-label="Search titles">
+          <select id="sort" aria-label="Sort">
+            <option value="watchlist">Watchlist order</option>
+            <option value="title">Title A–Z</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </div>
+      </div>
+      <ul id="grid" class="grid"></ul>
+      <p id="no-filter-match" class="empty" hidden>No films match these filters.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>
+        Availability data from <a href="https://www.justwatch.com/" rel="noopener">JustWatch</a>
+        via <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>.
+        This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </p>
+      <p>Not affiliated with Letterboxd. Watchlists must be public.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

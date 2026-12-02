@@ -7,3 +7,7 @@ select = ["E", "F", "W", "I", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency/parameter declarations are meant to be argument defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]

@@ -1,0 +1,18 @@
+# Render Blueprint: one free Python web service running the FastAPI app.
+# In the Render dashboard: New → Blueprint → pick this repo. Render asks for
+# the values of any env var marked `sync: false` (they are never stored in git).
+services:
+  - type: web
+    name: watchlist-finder
+    runtime: python
+    plan: free
+    branch: web-app
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: TMDB_API_KEY
+        sync: false

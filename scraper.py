@@ -16,6 +16,17 @@ class WatchlistError(Exception):
     """The watchlist couldn't be fetched."""
 
 
+class UserNotFound(WatchlistError):
+    """Letterboxd has no user with that name."""
+
+
+class Watchlist(dict):
+    """{title: film_url} in watchlist order. `truncated` is True if the
+    `max_pages` limit stopped the fetch before the last page."""
+
+    truncated = False
+
+
 def parse_page(page_html):
     """Return ({title: film_url}, has_next) for one watchlist page.
 
@@ -33,12 +44,14 @@ def parse_page(page_html):
     return films, has_next
 
 
-def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY):
-    """Fetch every page of `username`'s watchlist, in watchlist order.
+def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY, max_pages=None):
+    """Fetch every page of `username`'s watchlist (or the first `max_pages`).
 
-    Returns {title: film_url}. Raises WatchlistError.
+    Returns a Watchlist ({title: film_url}, in watchlist order). Raises
+    UserNotFound (a WatchlistError) for an unknown user, and WatchlistError for
+    anything else that goes wrong.
     """
-    films = {}
+    films = Watchlist()
     page = 1
     while True:
         url = f"{BASE_URL}/{username}/watchlist/page/{page}/"
@@ -50,7 +63,7 @@ def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY):
             raise WatchlistError(f"network error fetching {url}: {e}") from e
 
         if response.status_code == 404 and page == 1:
-            raise WatchlistError(f"Letterboxd user '{username}' not found")
+            raise UserNotFound(f"Letterboxd user '{username}' not found")
         if response.status_code != 200:
             raise WatchlistError(f"Letterboxd returned HTTP {response.status_code} for {url}")
 
@@ -61,6 +74,9 @@ def fetch_watchlist(username, verbose=False, page_delay=LETTERBOXD_PAGE_DELAY):
             films.setdefault(title, link)
 
         if not page_films or not has_next:
+            break
+        if max_pages is not None and page >= max_pages:
+            films.truncated = True
             break
         page += 1
         time.sleep(page_delay)
